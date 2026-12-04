@@ -168,8 +168,45 @@ def verify_pilot(out_dir: str | Path, expected_tasks: int = 3) -> list[str]:
         (report the offending task_id/trial/attempt);
       * no record ended with an environment problem: status 'error' or termination_reason 'infra_error'.
     """
-    # TODO(Pre-flight 3 – pilot check): implement the pilot checks listed in the docstring
-    raise NotImplementedError("TODO(Pre-flight 3 – pilot check)")
+    results_path = Path(out_dir) / "results.jsonl"
+    if not results_path.is_file():
+        return [f"missing results.jsonl in {out_dir}"]
+    recs = read_jsonl(results_path)
+    problems: list[str] = []
+    distinct_tasks = {r.get("task_id") for r in recs if isinstance(r.get("task_id"), str)}
+    if len(distinct_tasks) != expected_tasks:
+        problems.append(f"expected {expected_tasks} distinct task_ids, found {len(distinct_tasks)}")
+
+    fresh = fresh_db_hash()
+    for idx, r in enumerate(recs):
+        tag = f"{r.get('task_id', f'row#{idx}')}/t{r.get('trial')}/a{r.get('attempt')}"
+        for field, typ in PILOT_REQUIRED.items():
+            val = r.get(field)
+            if field not in r or not isinstance(val, typ) or (
+                typ in (int, (int, float)) and isinstance(val, bool)
+            ):
+                problems.append(f"{tag}: missing or invalid type for '{field}'")
+        if r.get("status") not in {"pass", "fail", "error"}:
+            problems.append(f"{tag}: invalid status {r.get('status')!r}")
+        at = r.get("agent_tokens")
+        if isinstance(at, dict):
+            for k in ("input", "cached_input", "output"):
+                v = at.get(k)
+                if not isinstance(v, int) or isinstance(v, bool):
+                    problems.append(f"{tag}: agent_tokens.{k} must be int")
+        st = r.get("sim_tokens")
+        if isinstance(st, dict):
+            for k in ("input", "output"):
+                v = st.get(k)
+                if not isinstance(v, int) or isinstance(v, bool):
+                    problems.append(f"{tag}: sim_tokens.{k} must be int")
+        if r.get("initial_db_hash") != fresh:
+            problems.append(f"{tag}: dirty initial_db_hash {r.get('initial_db_hash')!r} != {fresh!r}")
+        if r.get("status") == "error" or r.get("termination_reason") == "infra_error":
+            problems.append(
+                f"{tag}: environment error (status={r.get('status')!r}, termination_reason={r.get('termination_reason')!r})"
+            )
+    return problems
 
 
 def should_fallback(health_events: list[dict], spent_usd: float, budget_usd: float,
@@ -184,5 +221,35 @@ def should_fallback(health_events: list[dict], spent_usd: float, budget_usd: flo
     Return (decision, reason) where reason is a short English sentence that mentions the longest streak in
     minutes (1 decimal) or the budget figures.
     """
-    # TODO(Pre-flight 4 – fallback rule): decide whether to switch to BFCL multi-turn
-    raise NotImplementedError("TODO(Pre-flight 4 – fallback rule)")
+    ordered = sorted(health_events, key=lambda e: datetime.fromisoformat(e["ts"]))
+    longest_min = 0.0
+    streak_start: datetime | None = None
+    for ev in ordered:
+        ts = datetime.fromisoformat(ev["ts"])
+        if not ev["ok"]:
+            if streak_start is None:
+                streak_start = ts
+            dur_min = (ts - streak_start).total_seconds() / 60.0
+            if dur_min > longest_min:
+                longest_min = dur_min
+        else:
+            streak_start = None
+
+    streak_exceeded = longest_min > window_min
+    budget_exceeded = spent_usd > budget_usd
+    if streak_exceeded and budget_exceeded:
+        return True, (
+            f"Simulator failure streak {longest_min:.1f} min > {window_min:.1f} min "
+            f"and spend ${spent_usd:.2f} > budget ${budget_usd:.2f}."
+        )
+    if streak_exceeded:
+        return True, f"Simulator failing continuously for {longest_min:.1f} min (> {window_min:.1f} min)."
+    if budget_exceeded:
+        return True, (
+            f"Spend ${spent_usd:.2f} exceeded budget ${budget_usd:.2f} "
+            f"(longest failure streak {longest_min:.1f} min)."
+        )
+    return False, (
+        f"No fallback: longest simulator failure streak is {longest_min:.1f} min "
+        f"(<= {window_min:.1f} min) and spend ${spent_usd:.2f} <= ${budget_usd:.2f}."
+    )
