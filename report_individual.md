@@ -58,7 +58,7 @@ Exclusion log (task level):
 
 ![waterfall](reports/waterfall_gap.png)
 
-Across 100 paired trials on tau2-bench-retail, Run 0 (Local) scores pass^1 = 0.4300 (43/100) while Run 3 (Ref) reaches pass^1 = 0.9000 (90/100), leaving a total gap of +47.00 percentage points (+47 passes). OFAT attribution splits this gap into Harness (Δ_Harness) = +24 passes (+24.00 pp, +51.1% of gap), Simulator (Δ_Simulator) = +7 passes (+7.00 pp, +14.9% of gap), Model (Δ_Model) = +16 passes (+16.00 pp, +34.0% of gap). The largest contributor by magnitude is Harness (+24 passes, 51.1% of gap), so fixing Harness is priority #1. Compared with the GV reference (0.9000, 90/100), the replication residual is +0 passes (+0.00 pp).
+Trên 100 trials ghép cặp của tau2-bench-retail, Run 0 (Local) đạt pass^1 = 0.4300 (43/100) còn Run 3 (Ref) đạt pass^1 = 0.9000 (90/100), tạo ra tổng khoảng cách +47.00 điểm phần trăm (+47 passes). Phân rã OFAT chia khoảng cách này thành Harness (Δ_Harness) là +24 passes (+24.00 điểm %, +51.1% khoảng cách), Simulator (Δ_Simulator) là +7 passes (+7.00 điểm %, +14.9% khoảng cách), Model (Δ_Model) là +16 passes (+16.00 điểm %, +34.0% khoảng cách). Thành phần tác động lớn nhất theo trị tuyệt đối là Harness (+24 passes, 51.1% khoảng cách), do đó khắc phục Harness là priority #1. So với mốc tham chiếu GV (0.9000, 90/100), phần dư tái lập (replication residual) là +0 passes (+0.00 điểm phần trăm).
 
 ## 3. Dev baseline (Gate 3)
 Metadata: domain/SHA = `tau2-bench-retail`/`7c1e4b9a2f05`, N = 45, k = 4, n = 4, simulator = `usersim-ref-2026-08-20`, config = {'harness': 'team', 'simulator': 'ref', 'model': 'team'}

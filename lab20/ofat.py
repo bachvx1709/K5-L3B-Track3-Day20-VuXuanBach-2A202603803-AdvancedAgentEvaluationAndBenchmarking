@@ -311,7 +311,7 @@ def commentary(rows: list[dict]) -> str:
         deltas.append((layer, r["attribution"], dp, dp_pp, share))
 
     delta_parts = ", ".join(
-        f"{layer} ({attr}) = {dp:+d} passes ({dp_pp:+.2f} pp, {share:+.1f}% of gap)"
+        f"{layer} ({attr}) là {dp:+d} passes ({dp_pp:+.2f} điểm %, {share:+.1f}% khoảng cách)"
         for layer, attr, dp, dp_pp, share in deltas
     )
     largest_layer, _, largest_dp, _, largest_share = max(deltas, key=lambda x: abs(x[2]))
@@ -319,14 +319,14 @@ def commentary(rows: list[dict]) -> str:
     res_pp = res_row["delta_pass_1"] * 100.0
 
     return (
-        f"Across {trials} paired trials on tau2-bench-retail, Run 0 (Local) scores pass^1 = {p0:.4f} "
-        f"({r0['passes']}/{trials}) while Run 3 (Ref) reaches pass^1 = {p3:.4f} ({r3['passes']}/{trials}), "
-        f"leaving a total gap of {gap_pp:+.2f} percentage points ({gap_dp:+d} passes). "
-        f"OFAT attribution splits this gap into {delta_parts}. "
-        f"The largest contributor by magnitude is {largest_layer} ({largest_dp:+d} passes, {largest_share:.1f}% of gap), "
-        f"so fixing {largest_layer} is priority #1. "
-        f"Compared with the GV reference ({ref_row['pass_1']:.4f}, {ref_row['passes']}/{ref_row['trials']}), "
-        f"the replication residual is {res_dp:+d} passes ({res_pp:+.2f} pp)."
+        f"Trên {trials} trials ghép cặp của tau2-bench-retail, Run 0 (Local) đạt pass^1 = {p0:.4f} "
+        f"({r0['passes']}/{trials}) còn Run 3 (Ref) đạt pass^1 = {p3:.4f} ({r3['passes']}/{trials}), "
+        f"tạo ra tổng khoảng cách {gap_pp:+.2f} điểm phần trăm ({gap_dp:+d} passes). "
+        f"Phân rã OFAT chia khoảng cách này thành {delta_parts}. "
+        f"Thành phần tác động lớn nhất theo trị tuyệt đối là {largest_layer} ({largest_dp:+d} passes, {largest_share:.1f}% khoảng cách), "
+        f"do đó khắc phục {largest_layer} là priority #1. "
+        f"So với mốc tham chiếu GV ({ref_row['pass_1']:.4f}, {ref_row['passes']}/{ref_row['trials']}), "
+        f"phần dư tái lập (replication residual) là {res_dp:+d} passes ({res_pp:+.2f} điểm phần trăm)."
     )
 
 
